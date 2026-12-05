@@ -1,118 +1,72 @@
-# termux-toolbox
+# Termux Utils: Android automation with the Termux:API CLI
 
-A CLI toolbox exposing Termux:API device capabilities through one command, `mgt`.
+`mgt` puts Android's Termux:API commands behind one Python CLI. Use it to
+read battery and sensor data in shell scripts, send Android notifications
+from a job, access the clipboard, or work with SMS and media in Termux.
 
-## Requirements
+- Read device status, location, and sensors in the terminal.
+- Use `--json` with commands that return structured data, such as `battery`.
+- Browse subcommands and their options in an interactive terminal menu.
+- Schedule SMS locally with Android's job scheduler. Delivery depends on
+  when Android runs the job.
 
-- [Termux](https://f-droid.org/en/packages/com.termux/) and the
-  [Termux:API](https://f-droid.org/en/packages/com.termux.api/) companion app, both installed
-  from F-Droid (not the Play Store builds — they don't interoperate).
-- Inside Termux: `pkg install termux-api python`
+## Install on Android
 
-## Install
+Install [Termux](https://f-droid.org/en/packages/com.termux/) and its
+[Termux:API companion app](https://f-droid.org/en/packages/com.termux.api/)
+from the same source so their signatures match. The links use F-Droid.
+The CLI requires Python 3.10 or later. Grant the relevant Android
+permissions when using an API that needs them.
+
+Run in Termux:
 
 ```bash
-pip install -e '.[dev]'
-```
-
-This installs the `mgt` command and pulls in `pytest` for running the test suite.
-
-## Usage
-
-```bash
+pkg install git python termux-api
+git clone https://github.com/mmgghh/termux-utils.git
+cd termux-utils
+python -m pip install .
 mgt --help
-mgt interactive
-mgt battery
-mgt --json battery | jq .percentage
-mgt sms list --limit 5
-mgt sms list --type inbox --from 5551234
-mgt sms list --selection "type == 1 and body LIKE 'Foo %'" --limit 1
-mgt sms list --conversations --conversation-multiple-messages --conversation-nested
-mgt sms send 5551234,5555678 "hello" --slot 1
-mgt sms schedule 5551234 "hello later" --at "2026-08-27 15:00"
-mgt sms schedule 5551234 "hello later" --in 2h
-mgt sms scheduled list
-mgt sms scheduled cancel 62d44af8
-mgt call-log --limit 5
-mgt location --provider network --request last
-mgt sensor list
-mgt sensor read Accelerometer Gyroscope --delay-ms 500 --limit 3
-mgt sensor all --limit 1
-mgt sensor cleanup
-mgt clipboard get
-mgt clipboard set "copied text"
-mgt notify "Title" "Body text"
-mgt notify "Build" "Deploy?" --id build --button1 Ship --button1-action "deploy.sh"
-mgt toast "saved" --short --gravity top --background "#FF333333"
-mgt speak "hello" --pitch 1.2 --rate 0.9 --stream MUSIC
-mgt notification list
-mgt torch on
-mgt wifi info
-mgt wifi scaninfo
-mgt camera info
-mgt media play /sdcard/song.mp3
-mgt media pause
-mgt mic record /sdcard/memo.m4a --duration 0 --encoder opus
-mgt mic info
-mgt mic stop
-mgt share /sdcard/photo.jpg --action send
-mgt saf dirs
-mgt saf ls content://tree/primary%3ADownload
-mgt dialog text --title "Name" --hint "First name"
-mgt dialog radio red green blue --title "Pick a colour"
-mgt dialog confirm --title "Deploy?"
-mgt job schedule /data/data/com.termux/files/home/backup.sh --period-ms 900000 --charging
-mgt job list
-mgt job cancel 3
-mgt keystore generate mykey --algorithm EC --size 256
-mgt keystore sign mykey SHA256withECDSA < data.bin > data.sig
-mgt keystore verify mykey SHA256withECDSA data.sig < data.bin
-mgt usb list
-mgt usb permission /dev/bus/usb/001/002 --request
-mgt nfc read --full
-mgt nfc write "hello tag"
-mgt api start
 ```
 
-Every command supports `--json` (placed before the command, e.g. `mgt --json battery`) for
-scriptable output.
+The Python distribution is named `termux-toolbox` and installs the `mgt`
+command.
 
-See [docs/EXAMPLES.md](docs/EXAMPLES.md) for a comprehensive example of every command and flag.
-
-### Interactive mode
-
-`mgt interactive` browses every command through an arrow-key menu and prompts for each option,
-instead of typing flags by hand. It builds on the same command definitions as the regular CLI, so
-it stays in sync automatically as commands are added or changed. It needs a real terminal — it
-works fine in Termux's terminal app, but not when stdin/stdout are piped or redirected. Commands
-that read binary data from stdin (`keystore sign`/`verify`) are still listed but are an awkward
-fit for the prompted flow; run those directly instead.
-
-## Coverage
-
-Every command shipped by the `termux-api` package is wrapped, with each binary's full option set
-exposed. Two files in that package are deliberately left out: `termux-sms-inbox`, which upstream
-replaced with `termux-sms-list`, and `termux-callback`, an internal helper the Termux:API app
-invokes on its own. `termux-sms-list`'s legacy `-d`/`-n` flags are also skipped — upstream keeps
-them only for backward compatibility.
-
-`sms schedule`/`sms scheduled` is the one exception to the thin-wrapper rule above: it's built
-on top of `termux-sms-send` and `termux-job-scheduler` rather than mapping to a single
-`termux-api` binary, adding its own local state file to track pending sends.
-
-## Running tests
+## Quick start
 
 ```bash
-pytest
+mgt battery
+mgt --json battery
+mgt sensor list
+mgt notify "Backup" "Finished"
+mgt interactive
 ```
 
-All tests mock the underlying `termux-api-*` calls, so the suite runs anywhere — including
-directly inside Termux on-device — with no real hardware or granted permissions required.
+Use `mgt --json battery | jq .percentage` to print the battery percentage in a
+script with `jq` installed. The interactive menu needs a terminal. Run
+commands that read or write binary data, such as `keystore sign` and
+`keystore verify`, directly.
 
-## Manual smoke-test checklist (real device)
+The [command examples](docs/EXAMPLES.md) cover SMS, calls, clipboard,
+notifications, camera and microphone, Android's Storage Access Framework,
+jobs, Wi-Fi, USB, and NFC. Feature availability depends on the device and
+permissions. The SMS wrapper uses `termux-sms-list` instead of the legacy
+`termux-sms-inbox` and omits the legacy short flags `-d` and `-n`.
 
-Automated tests mock every `termux-api-*` call, so they can't catch flag mismatches against the
-real binaries. Before relying on a new or changed command, run it for real on-device and confirm:
+## Development
+
+From the checkout:
+
+```bash
+python -m pip install -e '.[dev]'
+python -m pytest
+```
+
+The automated tests mock calls to Termux:API. A real device is required to
+verify Android permissions, hardware access, and compatibility with the
+installed version of `termux-api`.
+
+<details>
+<summary>Manual smoke-test checklist</summary>
 
 - [ ] `mgt battery` — prints real battery percentage/status
 - [ ] `mgt location --provider gps` — prompts for location permission on first run, then prints coordinates
@@ -146,6 +100,8 @@ real binaries. Before relying on a new or changed command, run it for real on-de
 - [ ] `mgt api start` — the Termux:API keep-alive service starts without error
 - [ ] `mgt interactive` — arrow keys navigate the menu, prompted values run the underlying command correctly, Ctrl+C backs out a level instead of crashing
 
+</details>
+
 ## License
 
-MIT — see [LICENSE](LICENSE).
+[MIT](LICENSE).
