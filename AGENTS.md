@@ -45,11 +45,11 @@ Tests mock every `termux-*` call, so they run anywhere without hardware or permi
 - Intentional omissions from Termux:API coverage: `termux-sms-inbox`, `termux-callback`, and `termux-sms-list` legacy `-d`/`-n` flags.
 - Naming gotcha: folder/repo is `termux-utils`, distribution is `termux-toolbox`, import package is `termux_toolbox`, CLI is `mgt`.
 - Python 3.10+ syntax (`X | None`, built-in generics) is used throughout.
-- Repo hygiene: do not add or commit `docs/superpowers/` (already git-ignored scratch/specs); do not scan or read any `ignore_me` directory. Do not read or commit `.claude/settings.local.json` (local-only, globally ignored). When a task is done and the repo has changes, remind the user and ask whether to commit and whether to push.
+- Repo hygiene: `.claude/settings.local.json` is ignored local configuration.
 
 ## Verification Checklist
 - [ ] `pip install -e '.[dev]'` succeeds in the active environment (only when dependencies need refreshing).
 - [ ] `pytest` passes (single test: `pytest tests/test_cli.py::test_help_shows_json_flag`); add/update matching tests under `tests/` for command/core changes, mocking `termux-*` calls.
 - [ ] `mgt --help` shows the command/group hierarchy; verify both default text and `mgt --json <command>` output.
 - [ ] For on-device commands, run the relevant real-device smoke test from README before relying on flag behavior (automated tests mock the binaries).
-- [ ] Confirm `git status` contains no `docs/superpowers/`, secrets, or unrelated artifacts; do not commit unless the user confirms.
+- [ ] Confirm `git status` contains no unrelated artifacts.
